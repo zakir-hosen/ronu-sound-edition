@@ -57,7 +57,7 @@ import com.example.ui.components.EmuFacialExpression
 import com.example.ui.components.LockScreenEnableCard
 import com.example.ui.components.MindfulPauseDialog
 import com.example.ui.components.checkIgnoringBatteryOptimization
-import com.example.ui.theme.StillLauncherTheme
+import com.example.ui.theme.UnhookTheme
 import com.example.util.LockScreenPermissionStatus
 import com.example.util.PermissionHelper
 import org.junit.Assert.assertEquals
@@ -89,9 +89,9 @@ class ExampleRobolectricTest {
     )
 
     @Test
-    fun `app name matches Still`() {
+    fun `app name matches Unhook`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals("Still", context.getString(R.string.app_name))
+        assertEquals("Unhook", context.getString(R.string.app_name))
     }
 
     @Test
@@ -128,7 +128,7 @@ class ExampleRobolectricTest {
     @Test
     fun `emu eye clock renders unified center pivot, HH and MM inside eyes, and date with battery underneath`() {
         composeRule.setContent {
-            StillLauncherTheme(amoledBlack = false) {
+            UnhookTheme(amoledBlack = false) {
                 EmuEyeClock(
                     tiltPitch = 0.25f,
                     tiltRoll = -0.35f,
@@ -162,7 +162,7 @@ class ExampleRobolectricTest {
         composeRule.setContent {
             var showDebug by remember { mutableStateOf(false) }
             var config by remember { mutableStateOf(LauncherConfig()) }
-            StillLauncherTheme(amoledBlack = false) {
+            UnhookTheme(amoledBlack = false) {
                 MinimalHomeScreen(
                     pinnedApps = sampleApps.take(5),
                     surfaceMode = SurfaceMode.MATTE_CHARCOAL,
@@ -195,7 +195,7 @@ class ExampleRobolectricTest {
     @Test
     fun `double tap on empty home screen space opens accessibility dialog when service disabled`() {
         composeRule.setContent {
-            StillLauncherTheme(amoledBlack = false) {
+            UnhookTheme(amoledBlack = false) {
                 MinimalHomeScreen(
                     pinnedApps = emptyList(),
                     surfaceMode = SurfaceMode.MATTE_CHARCOAL,
@@ -223,7 +223,7 @@ class ExampleRobolectricTest {
 
         composeRule.setContent {
             var query by remember { mutableStateOf("") }
-            StillLauncherTheme {
+            UnhookTheme {
                 TextAppDrawer(
                     allApps = sampleApps,
                     pinnedPackages = listOf("com.android.chrome"),
@@ -252,7 +252,7 @@ class ExampleRobolectricTest {
         var config = LauncherConfig(clockSensitivity = 2.2f, menuSensitivity = 2.0f)
 
         composeRule.setContent {
-            StillLauncherTheme {
+            UnhookTheme {
                 LauncherSettingsSheet(
                     allApps = sampleApps,
                     preferences = LauncherPreferences(
@@ -297,7 +297,7 @@ class ExampleRobolectricTest {
         composeRule.mainClock.autoAdvance = false
 
         composeRule.setContent {
-            StillLauncherTheme {
+            UnhookTheme {
                 MindfulPauseDialog(
                     app = sampleApps[2],
                     onContinue = { continued = true },
@@ -312,10 +312,49 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("mindful_continue_button").performClick()
         assertEquals(false, continued)
 
-        composeRule.mainClock.advanceTimeBy(2200L)
+        // The default wait is 10 seconds: still locked halfway through.
+        composeRule.mainClock.advanceTimeBy(5_000L)
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag("mindful_continue_button").assertIsNotEnabled()
+
+        composeRule.mainClock.advanceTimeBy(5_500L)
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.onNodeWithTag("mindful_continue_button").assertIsEnabled().performClick()
         assertTrue(continued)
+    }
+
+    @Test
+    fun `mindful pause dialog honours a custom wait length`() {
+        var continued = false
+        composeRule.mainClock.autoAdvance = false
+
+        composeRule.setContent {
+            UnhookTheme {
+                MindfulPauseDialog(
+                    app = sampleApps[2],
+                    onContinue = { continued = true },
+                    onDismiss = {},
+                    pauseSeconds = 30
+                )
+            }
+        }
+
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.mainClock.advanceTimeBy(20_000L)
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag("mindful_continue_button").assertIsNotEnabled()
+
+        composeRule.mainClock.advanceTimeBy(10_500L)
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag("mindful_continue_button").assertIsEnabled().performClick()
+        assertTrue(continued)
+    }
+
+    @Test
+    fun `mindful pause length falls back to default for unknown values`() {
+        assertEquals(10, com.example.model.MindfulPause.sanitize(null))
+        assertEquals(10, com.example.model.MindfulPause.sanitize(7))
+        assertEquals(30, com.example.model.MindfulPause.sanitize(30))
     }
 
     @Test
@@ -336,7 +375,7 @@ class ExampleRobolectricTest {
             var currentEmotionName by remember { mutableStateOf(selectedEmotionName) }
             var currentShakeEnabled by remember { mutableStateOf(shakeReactionEnabled) }
             var currentRecoverySec by remember { mutableStateOf(recoveryDurationSec) }
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 LockScreenAnimationsScreen(
                     selectedStyle = currentStyle,
                     clockSensitivity = 1.0f,
@@ -454,7 +493,7 @@ class ExampleRobolectricTest {
         composeRule.setContent {
             var granted by remember { mutableStateOf(false) }
             var active by remember { mutableStateOf(liveLockEnabled) }
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 LockScreenEnableCard(
                     isLiveLockEnabled = active,
                     onSetLiveLockEnabled = {
@@ -486,7 +525,7 @@ class ExampleRobolectricTest {
 
         composeRule.setContent {
             var active by remember { mutableStateOf(liveLockEnabled) }
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 LockScreenEnableCard(
                     isLiveLockEnabled = active,
                     onSetLiveLockEnabled = {
@@ -521,7 +560,7 @@ class ExampleRobolectricTest {
     fun `emu lock screen mode displays eye clock with HH inside eye, fingerprint trigger, and swipe up hint`() {
         var biometricClicked = false
         composeRule.setContent {
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 EmuLockScreenContent(
                     animationStyle = EmuAnimationStyle.SLEEPY_CHILL,
                     clockSensitivity = 1.2f,
@@ -546,7 +585,7 @@ class ExampleRobolectricTest {
     @Test
     fun `emu eye clock removes shadow layer completely when showShadow is false`() {
         composeRule.setContent {
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 EmuEyeClock(
                     tiltPitch = 0f,
                     tiltRoll = 0f,
@@ -591,7 +630,7 @@ class ExampleRobolectricTest {
         assertEquals(0.45f, leftWink.left.bottomLidRaise, 0.001f)
 
         composeRule.setContent {
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 EmuEyeClock(
                     tiltPitch = 0f,
                     tiltRoll = 0f,
@@ -608,7 +647,7 @@ class ExampleRobolectricTest {
     @Test
     fun `emu eye clock keeps clean squircle eyes when selectedEmotion is NONE even on sharp tilt or low battery`() {
         composeRule.setContent {
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 EmuEyeClock(
                     tiltPitch = 0.85f,
                     tiltRoll = -0.85f,
@@ -646,7 +685,7 @@ class ExampleRobolectricTest {
         composeRule.mainClock.autoAdvance = false
 
         composeRule.setContent {
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 EmuEyeClock(
                     tiltPitch = 0f,
                     tiltRoll = 0f,
@@ -706,7 +745,7 @@ class ExampleRobolectricTest {
         var excluded by mutableStateOf(false)
 
         composeRule.setContent {
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 BatteryOptimizationNotice(
                     isIgnoringOverride = excluded,
                     onOpenSettingsClick = { settingsOpened = true }
@@ -777,7 +816,7 @@ class ExampleRobolectricTest {
     fun `accessibility emu lock overlay renders companion face and dismisses cleanly on unlock action`() {
         var dismissed = false
         composeRule.setContent {
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 AccessibilityEmuLockOverlay(
                     config = LauncherConfig(isLiveLockEnabled = true),
                     onSwipeUpToUnlock = { dismissed = true }
@@ -860,7 +899,7 @@ class ExampleRobolectricTest {
             var currentHomeSound by remember { mutableStateOf(homeSound) }
             var currentLockSound by remember { mutableStateOf(lockSound) }
             var currentEyeFollowSound by remember { mutableStateOf(eyeFollowSound) }
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 LockScreenAnimationsScreen(
                     selectedStyle = EmuAnimationStyle.BOUNCY_PLAYFUL,
                     clockSensitivity = 1.0f,
@@ -983,7 +1022,7 @@ class ExampleRobolectricTest {
 
         composeRule.setContent {
             var state by remember { mutableStateOf(config) }
-            StillLauncherTheme {
+            UnhookTheme {
                 LauncherSettingsSheet(
                     allApps = sampleApps,
                     preferences = LauncherPreferences(pinnedPackageNames = listOf("com.android.chrome")),

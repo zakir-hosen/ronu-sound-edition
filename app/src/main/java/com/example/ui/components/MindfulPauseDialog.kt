@@ -42,38 +42,54 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.model.AppEntry
+import com.example.model.MindfulPause
+import com.example.model.ScreenTimeCalculator
 
 @Composable
 fun MindfulPauseDialog(
     app: AppEntry,
     onContinue: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    pauseSeconds: Int = MindfulPause.DEFAULT_SECONDS,
+    /** Today's social limit in minutes when it has already been used up; null otherwise. */
+    limitReachedMinutes: Int? = null,
+    /** Current streak, mentioned as encouragement while today is still within the limit. */
+    streakDays: Int = 0
 ) {
-    var elapsedMs by remember(app.packageName) { mutableLongStateOf(0L) }
-    var expandRing by remember(app.packageName) { mutableStateOf(false) }
+    val pauseDurationMs = pauseSeconds.coerceAtLeast(1) * 1000L
+    var elapsedMs by remember(app.packageName, pauseDurationMs) { mutableLongStateOf(0L) }
+    var started by remember(app.packageName, pauseDurationMs) { mutableStateOf(false) }
 
-    LaunchedEffect(app.packageName) {
+    LaunchedEffect(app.packageName, pauseDurationMs) {
         elapsedMs = 0L
-        expandRing = true
+        started = true
         val startNanos = withFrameNanos { it }
-        while (elapsedMs < PAUSE_DURATION_MS) {
+        while (elapsedMs < pauseDurationMs) {
             withFrameNanos { nowNanos ->
                 elapsedMs = ((nowNanos - startNanos) / 1_000_000L).coerceAtLeast(0L)
             }
         }
     }
 
-    val secondsRemaining = ((PAUSE_DURATION_MS - elapsedMs + 999L) / 1000L)
+    val secondsRemaining = ((pauseDurationMs - elapsedMs + 999L) / 1000L)
         .toInt()
-        .coerceIn(0, 2)
+        .coerceIn(0, pauseSeconds)
 
+    val canContinue = elapsedMs >= pauseDurationMs
+
+    // Guided breathing: the ring grows while breathing in and shrinks while breathing out.
+    val breathingIn = (elapsedMs / BREATH_PHASE_MS) % 2L == 0L
+    val ringTarget = when {
+        canContinue -> 1f
+        !started -> 0.78f
+        breathingIn -> 1.18f
+        else -> 0.78f
+    }
     val ringScale by animateFloatAsState(
-        targetValue = if (expandRing) 1.18f else 0.78f,
-        animationSpec = tween(durationMillis = PAUSE_DURATION_MS.toInt(), easing = FastOutSlowInEasing),
+        targetValue = ringTarget,
+        animationSpec = tween(durationMillis = BREATH_PHASE_MS.toInt(), easing = FastOutSlowInEasing),
         label = "breathing_ring"
     )
-
-    val canContinue = elapsedMs >= PAUSE_DURATION_MS
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -115,11 +131,42 @@ fun MindfulPauseDialog(
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Text(
-                    text = stringResource(R.string.mindful_pause_breathing),
+                    text = stringResource(
+                        when {
+                            canContinue -> R.string.mindful_pause_breathing
+                            breathingIn -> R.string.mindful_pause_breathe_in
+                            else -> R.string.mindful_pause_breathe_out
+                        }
+                    ),
                     style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
+
+                if (limitReachedMinutes != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.mindful_pause_limit_reached,
+                            ScreenTimeCalculator.formatDuration(limitReachedMinutes * 60_000L)
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("mindful_limit_reached")
+                    )
+                }
+
+                if (limitReachedMinutes == null && streakDays > 0) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.mindful_pause_streak, streakDays),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("mindful_streak")
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -183,4 +230,4 @@ fun MindfulPauseDialog(
     }
 }
 
-private const val PAUSE_DURATION_MS = 2000L
+private const val BREATH_PHASE_MS = 4000L

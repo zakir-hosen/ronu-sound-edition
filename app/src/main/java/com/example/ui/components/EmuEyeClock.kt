@@ -109,6 +109,7 @@ fun EmuEyeClock(
     showShadow: Boolean = true,
     selectedEmotion: EmuFacialExpression = EmuFacialExpression.ALERT,
     previewExpressionOverride: EmuFacialExpression? = null,
+    moodOverride: EmuFacialExpression? = null,
     isActivelyShaking: Boolean = false,
     shakeIntensity: Float = 0f,
     isShakeReactionEnabled: Boolean = LauncherConfig.DEFAULT_SHAKE_REACTION_ENABLED,
@@ -727,7 +728,10 @@ fun EmuEyeClock(
         isExpressionsDisabled -> EmuFacialExpression.NONE
         previewExpressionOverride != null -> previewExpressionOverride
         activeWinkLeft != null -> EmuFacialExpression.WINK
-        isChargingHappy || tapHappyBurst -> EmuFacialExpression.HAPPY
+        tapHappyBurst -> EmuFacialExpression.HAPPY
+        // Daily-limit mood outranks battery/sensor moods but still cheers up briefly when tapped
+        moodOverride != null -> moodOverride
+        isChargingHappy -> EmuFacialExpression.HAPPY
         isBatteryLowSleepy || isStyleSleepy -> EmuFacialExpression.SLEEPY
         isCurious || (isSentinel && isSentinelScanning) || isSharpTilt -> EmuFacialExpression.CURIOUS
         else -> selectedEmotion

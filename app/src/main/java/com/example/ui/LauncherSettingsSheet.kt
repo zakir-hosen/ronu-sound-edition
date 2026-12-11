@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +65,9 @@ import com.example.model.LauncherAlignment
 import com.example.model.LauncherConfig
 import com.example.model.LauncherConfigManager
 import com.example.model.LauncherPreferences
+import com.example.model.DailyLimit
+import com.example.model.MindfulPause
+import com.example.model.ScreenTimeCalculator
 import com.example.model.SurfaceMode
 import com.example.service.LockScreenAccessibilityService
 import com.example.ui.theme.DeepCharcoal
@@ -93,7 +97,9 @@ fun LauncherSettingsSheet(
     onClockShadowEnabledChange: (Boolean) -> Unit = {},
     onHomeSoundEnabledChange: (Boolean) -> Unit = {},
     onLockScreenSoundEnabledChange: (Boolean) -> Unit = {},
-    onEyeFollowSoundEnabledChange: (Boolean) -> Unit = {}
+    onEyeFollowSoundEnabledChange: (Boolean) -> Unit = {},
+    onMindfulPauseSecondsChange: (Int) -> Unit = {},
+    onDailySocialLimitChange: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -503,6 +509,67 @@ fun LauncherSettingsSheet(
                         ),
                         modifier = Modifier.testTag("mindful_pause_switch")
                     )
+                }
+            }
+
+            // Mindful Pause wait length
+            if (preferences.mindfulPauseEnabled) {
+                item {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = stringResource(R.string.mindful_pause_length_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MindfulPause.SECOND_OPTIONS.forEach { seconds ->
+                                FilterChip(
+                                    selected = preferences.mindfulPauseSeconds == seconds,
+                                    onClick = { onMindfulPauseSecondsChange(seconds) },
+                                    label = {
+                                        Text(stringResource(R.string.mindful_pause_seconds_option, seconds))
+                                    },
+                                    modifier = Modifier.testTag("mindful_pause_seconds_$seconds")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Daily social media limit
+            item {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.daily_limit_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = stringResource(R.string.daily_limit_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DailyLimit.MINUTE_OPTIONS.forEach { minutes ->
+                            FilterChip(
+                                selected = preferences.dailySocialLimitMinutes == minutes,
+                                onClick = { onDailySocialLimitChange(minutes) },
+                                label = {
+                                    Text(
+                                        if (minutes == DailyLimit.OFF) {
+                                            stringResource(R.string.daily_limit_off)
+                                        } else {
+                                            ScreenTimeCalculator.formatDuration(minutes * 60_000L)
+                                        }
+                                    )
+                                },
+                                modifier = Modifier.testTag("daily_limit_$minutes")
+                            )
+                        }
+                    }
                 }
             }
 

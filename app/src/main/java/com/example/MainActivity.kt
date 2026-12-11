@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.audio.LocalEmuAudioAllowed
+import com.example.model.DailyLimit
 import com.example.model.SurfaceMode
 import com.example.service.LockScreenAccessibilityService
 import com.example.ui.LauncherSettingsSheet
@@ -28,7 +29,7 @@ import com.example.ui.LockScreenAnimationsScreen
 import com.example.ui.MinimalHomeScreen
 import com.example.ui.TextAppDrawer
 import com.example.ui.components.MindfulPauseDialog
-import com.example.ui.theme.StillLauncherTheme
+import com.example.ui.theme.UnhookTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -70,7 +71,7 @@ class MainActivity : ComponentActivity() {
             val isAccessibilityOverlayShowing by
                 LockScreenAccessibilityService.isOverlayShowing.collectAsStateWithLifecycle()
 
-            StillLauncherTheme(
+            UnhookTheme(
                 amoledBlack = uiState.preferences.surfaceMode == SurfaceMode.AMOLED_BLACK
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -88,7 +89,10 @@ class MainActivity : ComponentActivity() {
                             onToggleTiltDebugOverlay = viewModel::setShowTiltDebugOverlay,
                             onAppClick = viewModel::onAppClicked,
                             onOpenDrawer = viewModel::openDrawer,
-                            onOpenSettings = viewModel::openSettings
+                            onOpenSettings = viewModel::openSettings,
+                            screenTime = uiState.screenTime,
+                            onRequestUsageAccess = viewModel::openUsageAccessSettings,
+                            dailyLimitMinutes = uiState.preferences.dailySocialLimitMinutes
                         )
                     }
 
@@ -126,6 +130,8 @@ class MainActivity : ComponentActivity() {
                             onResetToDefaults = viewModel::resetConfigToDefaults,
                             onShowTiltDebugOverlayChange = viewModel::setShowTiltDebugOverlay,
                             onMindfulPauseChange = viewModel::setMindfulPauseEnabled,
+                            onMindfulPauseSecondsChange = viewModel::setMindfulPauseSeconds,
+                            onDailySocialLimitChange = viewModel::setDailySocialLimitMinutes,
                             onOpenAnimations = viewModel::openAnimations,
                             onOpenLockScreenMode = {
                                 viewModel.closeSettings()
@@ -178,7 +184,15 @@ class MainActivity : ComponentActivity() {
                         MindfulPauseDialog(
                             app = mindfulApp,
                             onContinue = viewModel::confirmMindfulLaunch,
-                            onDismiss = viewModel::cancelMindfulLaunch
+                            onDismiss = viewModel::cancelMindfulLaunch,
+                            pauseSeconds = uiState.preferences.mindfulPauseSeconds,
+                            limitReachedMinutes = uiState.preferences.dailySocialLimitMinutes.takeIf {
+                                DailyLimit.isReached(uiState.screenTime, it)
+                            },
+                            streakDays = DailyLimit.activeStreak(
+                                uiState.screenTime,
+                                uiState.preferences.dailySocialLimitMinutes
+                            )
                         )
                     }
                 }

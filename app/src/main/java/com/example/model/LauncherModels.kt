@@ -32,8 +32,19 @@ data class LauncherPreferences(
     val tiltIntensity: Float = 1.2f,
     val showTiltDebugOverlay: Boolean = false,
     val mindfulPauseEnabled: Boolean = true,
+    val mindfulPauseSeconds: Int = MindfulPause.DEFAULT_SECONDS,
+    val dailySocialLimitMinutes: Int = DailyLimit.DEFAULT_MINUTES,
     val customPausedPackages: Set<String> = emptySet()
 )
+
+/** Wait-timer lengths offered before a distracting app may be opened. */
+object MindfulPause {
+    const val DEFAULT_SECONDS = 10
+    val SECOND_OPTIONS = listOf(5, 10, 20, 30)
+
+    fun sanitize(seconds: Int?): Int =
+        if (seconds != null && seconds in SECOND_OPTIONS) seconds else DEFAULT_SECONDS
+}
 
 @Immutable
 data class LauncherUiState(
@@ -47,5 +58,6 @@ data class LauncherUiState(
     val isAnimationsOpen: Boolean = false,
     val searchQuery: String = "",
     val pendingMindfulApp: AppEntry? = null,
-    val isDefaultLauncher: Boolean = false
+    val isDefaultLauncher: Boolean = false,
+    val screenTime: ScreenTimeState = ScreenTimeState()
 )

@@ -67,7 +67,7 @@ import com.example.ui.components.EmuEyeClock
 import com.example.ui.components.EmuFacialExpression
 import com.example.ui.theme.PureAmoledBlack
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.StillLauncherTheme
+import com.example.ui.theme.UnhookTheme
 import com.example.ui.theme.SubtleLightGray
 
 /**
@@ -129,7 +129,7 @@ class CustomLockScreenActivity : FragmentActivity() {
                 initialValue = configManager.currentConfig
             )
 
-            StillLauncherTheme(amoledBlack = true) {
+            UnhookTheme(amoledBlack = true) {
                 EmuLockScreenContent(
                     animationStyle = config.emuAnimationStyle,
                     eyeColor = EmuEyeColorPresets.parseHexColor(config.eyeColorHex),

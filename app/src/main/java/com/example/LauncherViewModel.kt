@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppRepository
 import com.example.data.LauncherPreferencesRepository
+import com.example.data.ScreenTimeRepository
+import com.example.model.DailyLimit
 import com.example.model.AppEntry
 import com.example.model.EmuAnimationStyle
 import com.example.model.LauncherAlignment
@@ -12,11 +14,13 @@ import com.example.model.LauncherConfig
 import com.example.model.LauncherConfigManager
 import com.example.model.LauncherPreferences
 import com.example.model.LauncherUiState
+import com.example.model.ScreenTimeState
 import com.example.model.SurfaceMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -25,6 +29,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val appRepository = AppRepository(application)
     private val preferencesRepository = LauncherPreferencesRepository(application)
     private val configManager = LauncherConfigManager(application)
+    private val screenTimeRepository = ScreenTimeRepository(application)
 
     private val _allApps = MutableStateFlow<List<AppEntry>>(emptyList())
     private val _isLoading = MutableStateFlow(true)
@@ -34,6 +39,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _searchQuery = MutableStateFlow("")
     private val _pendingMindfulApp = MutableStateFlow<AppEntry?>(null)
     private val _isDefaultLauncher = MutableStateFlow(false)
+    private val _screenTime = MutableStateFlow(ScreenTimeState())
 
     val uiState: StateFlow<LauncherUiState> = combine(
         _isLoading,
@@ -45,7 +51,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _isAnimationsOpen,
         _searchQuery,
         _pendingMindfulApp,
-        _isDefaultLauncher
+        _isDefaultLauncher,
+        _screenTime
     ) { values ->
         val isLoading = values[0] as Boolean
         @Suppress("UNCHECKED_CAST")
@@ -58,6 +65,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val searchQuery = values[7] as String
         val pendingMindfulApp = values[8] as AppEntry?
         val isDefaultLauncher = values[9] as Boolean
+        val screenTime = values[10] as ScreenTimeState
 
         val appsByPackage = allApps.associateBy { it.packageName }
         val pinnedApps = prefs.pinnedPackageNames.mapNotNull { pkg -> appsByPackage[pkg] }
@@ -73,7 +81,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             isAnimationsOpen = isAnimationsOpen,
             searchQuery = searchQuery,
             pendingMindfulApp = pendingMindfulApp,
-            isDefaultLauncher = isDefaultLauncher
+            isDefaultLauncher = isDefaultLauncher,
+            screenTime = screenTime
         )
     }.stateIn(
         scope = viewModelScope,
@@ -89,12 +98,42 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val apps = appRepository.loadLaunchableApps()
             _allApps.value = apps
+            refreshScreenTime()
             _isDefaultLauncher.value = appRepository.isDefaultHomeLauncher()
 
             val defaultPins = appRepository.selectDefaultPinnedPackages(apps)
             preferencesRepository.initializeDefaultPinnedAppsIfNeeded(defaultPins)
             _isLoading.value = false
         }
+    }
+
+    /** Re-reads today's screen time; called whenever the home screen comes back into view. */
+    fun refreshScreenTime() {
+        viewModelScope.launch {
+            val prefs = preferencesRepository.preferencesFlow.first()
+            val distracting = _allApps.value
+                .filter { it.isKnownDistracting || it.packageName in prefs.customPausedPackages }
+                .mapTo(HashSet()) { it.packageName }
+            val today = screenTimeRepository.loadToday(distracting)
+
+            // The streak only means something while a daily limit is set.
+            val streakDays = if (prefs.dailySocialLimitMinutes > DailyLimit.OFF && today.hasUsageAccess) {
+                val updated = screenTimeRepository.catchUpStreak(
+                    record = preferencesRepository.loadStreak(),
+                    distractingPackages = distracting,
+                    limitMinutes = prefs.dailySocialLimitMinutes
+                )
+                preferencesRepository.saveStreak(updated)
+                updated.days
+            } else {
+                0
+            }
+            _screenTime.value = today.copy(streakDays = streakDays)
+        }
+    }
+
+    fun openUsageAccessSettings() {
+        screenTimeRepository.openUsageAccessSettings()
     }
 
     fun openDrawer() {
@@ -284,6 +323,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setMindfulPauseEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setMindfulPauseEnabled(enabled)
+        }
+    }
+
+    fun setMindfulPauseSeconds(seconds: Int) {
+        viewModelScope.launch {
+            preferencesRepository.setMindfulPauseSeconds(seconds)
+        }
+    }
+
+    fun setDailySocialLimitMinutes(minutes: Int) {
+        viewModelScope.launch {
+            preferencesRepository.setDailySocialLimitMinutes(minutes)
+            refreshScreenTime()
         }
     }
 

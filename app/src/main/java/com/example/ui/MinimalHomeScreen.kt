@@ -1,5 +1,8 @@
 package com.example.ui
 
+import com.example.model.DailyLimit
+import com.example.model.ScreenTimeState
+import com.example.ui.components.ScreenTimeLine
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -103,8 +106,13 @@ fun MinimalHomeScreen(
     onAppClick: (AppEntry) -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    screenTime: ScreenTimeState = ScreenTimeState(),
+    onRequestUsageAccess: () -> Unit = {},
+    dailyLimitMinutes: Int = DailyLimit.OFF
 ) {
+    val isDailyLimitReached = DailyLimit.isReached(screenTime, dailyLimitMinutes)
+
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current.density
@@ -216,7 +224,22 @@ fun MinimalHomeScreen(
                 isShakeReactionEnabled = config.isShakeReactionEnabled,
                 shakeRecoveryDurationSec = config.shakeRecoveryDurationSec,
                 isSoundEnabled = config.isHomeSoundEnabled,
-                isEyeFollowSoundEnabled = config.isEyeFollowSoundEnabled
+                isEyeFollowSoundEnabled = config.isEyeFollowSoundEnabled,
+                moodOverride = when {
+                    isDailyLimitReached -> EmuFacialExpression.SAD
+                    DailyLimit.activeStreak(screenTime, dailyLimitMinutes) > 0 -> EmuFacialExpression.HAPPY
+                    else -> null
+                }
+            )
+
+            // Today's screen time: a quiet reminder of how much the phone has taken today
+            ScreenTimeLine(
+                screenTime = screenTime,
+                onRequestAccess = onRequestUsageAccess,
+                dailyLimitMinutes = dailyLimitMinutes,
+                modifier = Modifier
+                    .align(BiasAlignment.Horizontal(config.clockAlignment.bias))
+                    .padding(top = 8.dp)
             )
 
             // Layer 3: Pinned Text App Menu with independent sensitivity & alignment
