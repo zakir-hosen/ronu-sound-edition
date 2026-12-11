@@ -4,7 +4,6 @@ import com.example.model.DailyLimit
 import com.example.model.ScreenTimeState
 import com.example.ui.components.ScreenTimeLine
 import android.os.Build
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -40,14 +39,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -84,7 +78,6 @@ import com.example.model.EmuAnimationStyle
 import com.example.model.EmuEyeColorPresets
 import com.example.model.LauncherAlignment
 import com.example.model.LauncherConfig
-import com.example.model.LauncherConfigManager
 import com.example.model.SurfaceMode
 import com.example.sensor.rememberBatteryStatus
 import com.example.sensor.rememberDeviceTilt
@@ -92,17 +85,12 @@ import com.example.sensor.rememberShakeTracker
 import com.example.service.LockScreenAccessibilityService
 import com.example.ui.components.EmuEyeClock
 import com.example.ui.components.EmuFacialExpression
-import java.util.Locale
 
 @Composable
 fun MinimalHomeScreen(
     pinnedApps: List<AppEntry>,
     surfaceMode: SurfaceMode,
     config: LauncherConfig,
-    showTiltDebugOverlay: Boolean,
-    onClockSensitivityChange: (Float) -> Unit,
-    onMenuSensitivityChange: (Float) -> Unit,
-    onToggleTiltDebugOverlay: (Boolean) -> Unit,
     onAppClick: (AppEntry) -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -284,57 +272,7 @@ fun MinimalHomeScreen(
                 }
             }
 
-            // Expandable quick sensitivity debug panel for Clock & App Menu
-            AnimatedVisibility(visible = showTiltDebugOverlay) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp)
-                        .testTag("tilt_debug_panel")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = String.format(
-                                Locale.getDefault(),
-                                "Clock: %.1fx  |  Menu: %.1fx  (P %.2f, R %.2f)",
-                                config.clockSensitivity,
-                                config.menuSensitivity,
-                                tilt.first,
-                                tilt.second
-                            ),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Slider(
-                            value = config.clockSensitivity,
-                            onValueChange = onClockSensitivityChange,
-                            valueRange = LauncherConfigManager.MIN_SENSITIVITY..LauncherConfigManager.MAX_SENSITIVITY,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary
-                            ),
-                            modifier = Modifier.testTag("home_clock_sensitivity_slider")
-                        )
-                        Slider(
-                            value = config.menuSensitivity,
-                            onValueChange = onMenuSensitivityChange,
-                            valueRange = LauncherConfigManager.MIN_SENSITIVITY..LauncherConfigManager.MAX_SENSITIVITY,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.secondary,
-                                activeTrackColor = MaterialTheme.colorScheme.secondary
-                            ),
-                            modifier = Modifier.testTag("home_menu_sensitivity_slider")
-                        )
-                    }
-                }
-            }
-
-            // Bottom Section: page indicator dots + Q Search trigger + subtle tilt debug toggle
+            // Bottom Section: page indicator dots + search trigger
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -370,23 +308,6 @@ fun MinimalHomeScreen(
                         modifier = Modifier.align(Alignment.Center)
                     )
 
-                    IconButton(
-                        onClick = { onToggleTiltDebugOverlay(!showTiltDebugOverlay) },
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .testTag("tilt_debug_toggle_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Tune,
-                            contentDescription = stringResource(R.string.tilt_debug_toggle),
-                            tint = if (showTiltDebugOverlay) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                            },
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
                 }
             }
         }
