@@ -160,17 +160,12 @@ class ExampleRobolectricTest {
         var launchedApp: AppEntry? = null
 
         composeRule.setContent {
-            var showDebug by remember { mutableStateOf(false) }
-            var config by remember { mutableStateOf(LauncherConfig()) }
+            val config = LauncherConfig()
             UnhookTheme(amoledBlack = false) {
                 MinimalHomeScreen(
                     pinnedApps = sampleApps.take(5),
                     surfaceMode = SurfaceMode.MATTE_CHARCOAL,
                     config = config,
-                    showTiltDebugOverlay = showDebug,
-                    onClockSensitivityChange = { config = config.copy(clockSensitivity = it) },
-                    onMenuSensitivityChange = { config = config.copy(menuSensitivity = it) },
-                    onToggleTiltDebugOverlay = { showDebug = it },
                     onAppClick = { launchedApp = it },
                     onOpenDrawer = { drawerOpened = true },
                     onOpenSettings = {}
@@ -183,10 +178,8 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithText("Camera").assertIsDisplayed().performClick()
         assertEquals("com.android.camera", launchedApp?.packageName)
 
-        composeRule.onNodeWithTag("tilt_debug_toggle_button").performClick()
-        composeRule.onNodeWithTag("tilt_debug_panel").assertIsDisplayed()
-        composeRule.onNodeWithTag("home_clock_sensitivity_slider").assertIsDisplayed()
-        composeRule.onNodeWithTag("home_menu_sensitivity_slider").assertIsDisplayed()
+        // The tilt test icon and its panel are gone from the home screen.
+        composeRule.onNodeWithTag("tilt_debug_toggle_button").assertDoesNotExist()
 
         composeRule.onNodeWithTag("search_drawer_trigger").assertIsDisplayed().performClick()
         assertTrue(drawerOpened)
@@ -200,10 +193,6 @@ class ExampleRobolectricTest {
                     pinnedApps = emptyList(),
                     surfaceMode = SurfaceMode.MATTE_CHARCOAL,
                     config = LauncherConfig(clockSensitivity = 0f, menuSensitivity = 0f),
-                    showTiltDebugOverlay = false,
-                    onClockSensitivityChange = {},
-                    onMenuSensitivityChange = {},
-                    onToggleTiltDebugOverlay = {},
                     onAppClick = {},
                     onOpenDrawer = {},
                     onOpenSettings = {}
