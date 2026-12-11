@@ -278,13 +278,20 @@ class ExampleRobolectricTest {
             }
         }
 
+        composeRule.onNodeWithTag("settings_sheet_list")
+            .performScrollToNode(hasTestTag("menu_align_right"))
         composeRule.onNodeWithTag("clock_align_center").performClick()
         composeRule.onNodeWithTag("menu_align_right").performClick()
 
         assertEquals(LauncherAlignment.CENTER, config.clockAlignment)
         assertEquals(LauncherAlignment.RIGHT, config.menuAlignment)
 
-        composeRule.onNodeWithTag("reset_defaults_header_button").performClick()
+        // Reset now asks first: nothing changes until it is confirmed.
+        composeRule.onNodeWithTag("settings_sheet_list")
+            .performScrollToNode(hasTestTag("reset_defaults_button"))
+        composeRule.onNodeWithTag("reset_defaults_button").performClick()
+        assertEquals(LauncherAlignment.CENTER, config.clockAlignment)
+        composeRule.onNodeWithTag("reset_confirm_button").performClick()
         assertEquals(1.0f, config.clockSensitivity, 0.001f)
         assertEquals(0.6f, config.menuSensitivity, 0.001f)
         assertEquals(LauncherAlignment.LEFT, config.clockAlignment)
@@ -1061,24 +1068,27 @@ class ExampleRobolectricTest {
             .performScrollToNode(hasTestTag("settings_sound_effects_section"))
         composeRule.waitForIdle()
 
+        composeRule.onNodeWithTag("settings_sheet_list")
+            .performScrollToNode(hasTestTag("settings_home_sound_switch"))
         composeRule.onNodeWithTag("settings_home_sound_switch")
-            .performScrollTo()
             .performClick()
         composeRule.waitForIdle()
         assertFalse(config.isHomeSoundEnabled)
         assertFalse(config.isLockScreenSoundEnabled)
         assertFalse(config.isEyeFollowSoundEnabled)
 
+        composeRule.onNodeWithTag("settings_sheet_list")
+            .performScrollToNode(hasTestTag("settings_lock_screen_sound_switch"))
         composeRule.onNodeWithTag("settings_lock_screen_sound_switch")
-            .performScrollTo()
             .performClick()
         composeRule.waitForIdle()
         assertFalse(config.isHomeSoundEnabled)
         assertTrue(config.isLockScreenSoundEnabled)
         assertFalse(config.isEyeFollowSoundEnabled)
 
+        composeRule.onNodeWithTag("settings_sheet_list")
+            .performScrollToNode(hasTestTag("settings_eye_follow_sound_switch"))
         composeRule.onNodeWithTag("settings_eye_follow_sound_switch")
-            .performScrollTo()
             .performClick()
         composeRule.waitForIdle()
         assertFalse(config.isHomeSoundEnabled)
