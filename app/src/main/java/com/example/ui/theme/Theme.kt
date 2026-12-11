@@ -43,14 +43,14 @@ private object ColorTokens {
     val SubtleDivider = HairlineCharcoal
 }
 
-val StillShapes = Shapes(
+val UnhookShapes = Shapes(
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(14.dp),
     large = RoundedCornerShape(22.dp)
 )
 
 @Composable
-fun StillLauncherTheme(
+fun UnhookTheme(
     amoledBlack: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -58,8 +58,8 @@ fun StillLauncherTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = StillTypography,
-        shapes = StillShapes,
+        typography = UnhookTypography,
+        shapes = UnhookShapes,
         content = content
     )
 }

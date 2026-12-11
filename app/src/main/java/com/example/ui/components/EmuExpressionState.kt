@@ -36,7 +36,8 @@ enum class EmuFacialExpression(val label: String) {
     SLEEPY("Sleepy"),
     SURPRISED("Surprised"),
     DIZZY("Dizzy"),
-    WINK("Wink");
+    WINK("Wink"),
+    SAD("Sad");
 
     companion object {
         fun fromName(name: String?): EmuFacialExpression {
@@ -148,6 +149,26 @@ object EmuExpressionPresets {
         )
     )
 
+    /** Droopy lids, outer brows pulled down: shown when today's social limit is used up. */
+    val Sad = EmuEyePairExpression(
+        left = EyeExpressionParams(
+            topLidDrop = 0.36f,
+            bottomLidRaise = 0f,
+            browSlantDegrees = 24f,
+            topArchCurve = -0.32f,
+            bottomArchCurve = -0.12f,
+            eyeScale = 0.92f
+        ),
+        right = EyeExpressionParams(
+            topLidDrop = 0.36f,
+            bottomLidRaise = 0f,
+            browSlantDegrees = 24f,
+            topArchCurve = -0.32f,
+            bottomArchCurve = -0.12f,
+            eyeScale = 0.92f
+        )
+    )
+
     val Surprised = EmuEyePairExpression(
         left = EyeExpressionParams(
             topLidDrop = 0f,
@@ -222,6 +243,7 @@ object EmuExpressionPresets {
         EmuFacialExpression.SURPRISED -> Surprised
         EmuFacialExpression.DIZZY -> Dizzy
         EmuFacialExpression.WINK -> wink(leftTapped = winkLeftEye)
+        EmuFacialExpression.SAD -> Sad
     }
 }
 

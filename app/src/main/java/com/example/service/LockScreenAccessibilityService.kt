@@ -85,7 +85,7 @@ import com.example.ui.components.EmuEyeClock
 import com.example.ui.components.EmuFacialExpression
 import com.example.ui.theme.PureAmoledBlack
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.StillLauncherTheme
+import com.example.ui.theme.UnhookTheme
 import com.example.ui.theme.SubtleLightGray
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -267,7 +267,7 @@ class LockScreenAccessibilityService : AccessibilityService() {
             setViewTreeViewModelStoreOwner(lifecycleOwner)
             setContent {
                 val config by _configState.collectAsStateWithLifecycle()
-                StillLauncherTheme(amoledBlack = true) {
+                UnhookTheme(amoledBlack = true) {
                     AccessibilityEmuLockOverlay(
                         config = config,
                         onSwipeUpToUnlock = { removeLockScreenOverlay() }
