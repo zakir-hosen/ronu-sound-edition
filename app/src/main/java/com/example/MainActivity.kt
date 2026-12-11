@@ -132,6 +132,8 @@ class MainActivity : ComponentActivity() {
                             onMindfulPauseChange = viewModel::setMindfulPauseEnabled,
                             onMindfulPauseSecondsChange = viewModel::setMindfulPauseSeconds,
                             onDailySocialLimitChange = viewModel::setDailySocialLimitMinutes,
+                            hasUsageAccess = uiState.screenTime.hasUsageAccess,
+                            onOpenUsageAccess = viewModel::openUsageAccessSettings,
                             onOpenAnimations = viewModel::openAnimations,
                             onOpenLockScreenMode = {
                                 viewModel.closeSettings()
