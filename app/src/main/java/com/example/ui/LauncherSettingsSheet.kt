@@ -37,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -49,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +78,7 @@ import com.example.service.LockScreenAccessibilityService
 import com.example.ui.theme.DeepCharcoal
 import com.example.ui.theme.PureAmoledBlack
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 /**
  * Settings, grouped by what people come to change, most important first:
@@ -114,13 +117,12 @@ fun LauncherSettingsSheet(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
     var showAppPicker by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     val isLockServiceEnabled = remember(preferences, config) {
         LockScreenAccessibilityService.isEnabled(context)
     }
-
-    BackHandler(enabled = showAppPicker) { showAppPicker = false }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -128,8 +130,20 @@ fun LauncherSettingsSheet(
         containerColor = DeepCharcoal,
         contentColor = MaterialTheme.colorScheme.onBackground,
         scrimColor = PureAmoledBlack.copy(alpha = 0.6f),
+        // The sheet's own Back handling always closes the whole sheet, so it is off and
+        // the BackHandler below decides.
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
         modifier = Modifier.testTag("launcher_settings_sheet")
     ) {
+        // Must sit inside the sheet: it is a separate window with its own Back dispatcher.
+        BackHandler {
+            if (showAppPicker) {
+                showAppPicker = false
+            } else {
+                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+            }
+        }
+
         if (showAppPicker) {
             HomeAppsPicker(
                 allApps = allApps,
