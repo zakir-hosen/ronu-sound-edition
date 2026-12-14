@@ -60,6 +60,7 @@ import com.example.ui.components.checkIgnoringBatteryOptimization
 import com.example.ui.theme.UnhookTheme
 import com.example.util.LockScreenPermissionStatus
 import com.example.util.PermissionHelper
+import androidx.test.espresso.Espresso
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -1083,5 +1084,46 @@ class ExampleRobolectricTest {
         assertFalse(config.isHomeSoundEnabled)
         assertTrue(config.isLockScreenSoundEnabled)
         assertTrue(config.isEyeFollowSoundEnabled)
+    }
+
+    @Test
+    fun `back on the home apps page returns to settings, then closes settings`() {
+        var dismissed = 0
+        composeRule.setContent {
+            UnhookTheme {
+                LauncherSettingsSheet(
+                    allApps = sampleApps,
+                    preferences = LauncherPreferences(pinnedPackageNames = listOf("com.android.chrome")),
+                    config = LauncherConfig(),
+                    isDefaultLauncher = false,
+                    onTogglePinnedApp = {},
+                    onSurfaceModeChange = {},
+                    onClockSensitivityChange = {},
+                    onMenuSensitivityChange = {},
+                    onClockAlignmentChange = {},
+                    onMenuAlignmentChange = {},
+                    onResetToDefaults = {},
+                    onShowTiltDebugOverlayChange = {},
+                    onMindfulPauseChange = {},
+                    onOpenAnimations = {},
+                    onOpenLockScreenMode = {},
+                    onOpenDefaultLauncherSettings = {},
+                    onDismiss = { dismissed++ }
+                )
+            }
+        }
+        composeRule.onNodeWithTag("settings_sheet_list")
+            .performScrollToNode(hasTestTag("settings_home_apps_button"))
+        composeRule.onNodeWithTag("settings_home_apps_button").performClick()
+        composeRule.onNodeWithTag("settings_home_apps_page").assertIsDisplayed()
+
+        Espresso.pressBack()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("settings_sheet_list").assertIsDisplayed()
+        assertEquals(0, dismissed)
+
+        Espresso.pressBack()
+        composeRule.waitForIdle()
+        assertEquals(1, dismissed)
     }
 }
